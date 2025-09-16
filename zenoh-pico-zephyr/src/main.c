@@ -17,10 +17,10 @@
 #include <unistd.h>
 #include <zenoh-pico.h>
 
-#define CLIENT_OR_PEER 0  // 0: Client mode; 1: Peer mode
+#define CLIENT_OR_PEER 0 // 0: Client mode; 1: Peer mode
 #if CLIENT_OR_PEER == 0
 #define MODE "client"
-#define PEER ""  // If empty, it will scout
+#define PEER "" // If empty, it will scout
 #elif CLIENT_OR_PEER == 1
 #define MODE "peer"
 #define PEER "udp/224.0.0.225:7447#iface=en0"
@@ -31,21 +31,25 @@
 #define KEYEXPR "demo/example/zenoh-pico-pub"
 #define VALUE "[STSTM32]{nucleo-F767ZI} Pub from Zenoh-Pico!"
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv)
+{
     sleep(5);
 
     // Initialize Zenoh Session and other parameters
     z_owned_config_t config = z_config_default();
     zp_config_insert(z_loan(config), Z_CONFIG_MODE_KEY, z_string_make(MODE));
-    if (strcmp(PEER, "") != 0) {
-        zp_config_insert(z_loan(config), Z_CONFIG_PEER_KEY, z_string_make(PEER));
+    if (strcmp(PEER, "") != 0)
+    {
+        zp_config_insert(z_loan(config), Z_CONFIG_CONNECT_KEY, z_string_make(PEER));
     }
 
     // Open Zenoh session
     printf("Opening Zenoh Session...");
     z_owned_session_t s = z_open(z_move(config));
-    if (!z_check(s)) {
+    if (!z_check(s))
+    {
         printf("Unable to open session!\n");
+        printf("Reason: %d\n", s);
         exit(-1);
     }
     printf("OK\n");
@@ -56,14 +60,16 @@ int main(int argc, char **argv) {
 
     printf("Declaring publisher for '%s'...", KEYEXPR);
     z_owned_publisher_t pub = z_declare_publisher(z_loan(s), z_keyexpr(KEYEXPR), NULL);
-    if (!z_check(pub)) {
+    if (!z_check(pub))
+    {
         printf("Unable to declare publisher for key expression!\n");
         exit(-1);
     }
     printf("OK\n");
 
     char buf[256];
-    for (int idx = 0; 1; ++idx) {
+    for (int idx = 0; 1; ++idx)
+    {
         sleep(1);
         sprintf(buf, "[%4d] %s", idx, VALUE);
         printf("Putting Data ('%s': '%s')...\n", KEYEXPR, buf);

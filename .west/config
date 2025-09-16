@@ -1,5 +1,5 @@
 [manifest]
-path = zenoh-zephyr
+path = zenoh-pico-zephyr
 file = west.yml
 
 [zephyr]
