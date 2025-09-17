@@ -9,15 +9,15 @@ manifest:
   projects:
     - name: zephyr
       remote: zephyrproject-rtos
-      revision: v3.3.0
+      revision: v4.2.0
       path: zephyr
       import:
         name-allowlist:
-          - cmsis
+          - cmsis_6
           - hal_stm32
           - hal_nordic
           - mbedtls
     - name: zenoh-pico
-      url: https://github.com/tacdom/zenoh-pico.git
-      revision: patch-1
+      url: https://github.com/eclipse-zenoh/zenoh-pico.git
+      revision: main
       path: modules/zenoh-pico 
