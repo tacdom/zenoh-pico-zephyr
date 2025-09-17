@@ -16,14 +16,13 @@
 #include <string.h>
 #include <unistd.h>
 #include <zenoh-pico.h>
-
-#define CLIENT_OR_PEER 0 // 0: Client mode; 1: Peer mode
+#define CLIENT_OR_PEER 0  // 0: Client mode; 1: Peer mode
 #if CLIENT_OR_PEER == 0
 #define MODE "client"
-#define PEER "" // If empty, it will scout
+#define LOCATOR ""  // If empty, it will scout
 #elif CLIENT_OR_PEER == 1
 #define MODE "peer"
-#define PEER "udp/224.0.0.225:7447#iface=en0"
+#define LOCATOR "udp/224.0.0.225:7447#iface=en0"
 #else
 #error "Unknown Zenoh operation mode. Check CLIENT_OR_PEER value."
 #endif
@@ -31,60 +30,69 @@
 #define KEYEXPR "demo/example/zenoh-pico-pub"
 #define VALUE "[STSTM32]{nucleo-F767ZI} Pub from Zenoh-Pico!"
 
-int main(int argc, char **argv)
-{
+#if Z_FEATURE_PUBLICATION == 1
+int main(int argc, char **argv) {
     sleep(5);
 
     // Initialize Zenoh Session and other parameters
-    z_owned_config_t config = z_config_default();
-    zp_config_insert(z_loan(config), Z_CONFIG_MODE_KEY, z_string_make(MODE));
-    if (strcmp(PEER, "") != 0)
-    {
-        zp_config_insert(z_loan(config), Z_CONFIG_CONNECT_KEY, z_string_make(PEER));
+    z_owned_config_t config;
+    z_config_default(&config);
+    zp_config_insert(z_loan_mut(config), Z_CONFIG_MODE_KEY, MODE);
+    if (strcmp(LOCATOR, "") != 0) {
+        if (strcmp(MODE, "client") == 0) {
+            zp_config_insert(z_loan_mut(config), Z_CONFIG_CONNECT_KEY, LOCATOR);
+        } else {
+            zp_config_insert(z_loan_mut(config), Z_CONFIG_LISTEN_KEY, LOCATOR);
+        }
     }
 
     // Open Zenoh session
     printf("Opening Zenoh Session...");
-    z_owned_session_t s = z_open(z_move(config));
-    if (!z_check(s))
-    {
+    z_owned_session_t s;
+    if (z_open(&s, z_move(config), NULL) < 0) {
         printf("Unable to open session!\n");
-        printf("Reason: %d\n", s);
-        exit(-1);
+        return -1;
     }
     printf("OK\n");
 
     // Start the receive and the session lease loop for zenoh-pico
-    zp_start_read_task(z_loan(s), NULL);
-    zp_start_lease_task(z_loan(s), NULL);
+    zp_start_read_task(z_loan_mut(s), NULL);
+    zp_start_lease_task(z_loan_mut(s), NULL);
 
     printf("Declaring publisher for '%s'...", KEYEXPR);
-    z_owned_publisher_t pub = z_declare_publisher(z_loan(s), z_keyexpr(KEYEXPR), NULL);
-    if (!z_check(pub))
-    {
+    z_view_keyexpr_t ke;
+    z_view_keyexpr_from_str_unchecked(&ke, KEYEXPR);
+    z_owned_publisher_t pub;
+    if (z_declare_publisher(z_loan(s), &pub, z_loan(ke), NULL) < 0) {
         printf("Unable to declare publisher for key expression!\n");
-        exit(-1);
+        return -1;
     }
     printf("OK\n");
 
     char buf[256];
-    for (int idx = 0; 1; ++idx)
-    {
+    for (int idx = 0; 1; ++idx) {
         sleep(1);
         sprintf(buf, "[%4d] %s", idx, VALUE);
         printf("Putting Data ('%s': '%s')...\n", KEYEXPR, buf);
-        z_publisher_put(z_loan(pub), (const uint8_t *)buf, strlen(buf), NULL);
+
+        // Create payload
+        z_owned_bytes_t payload;
+        z_bytes_copy_from_str(&payload, buf);
+
+        z_publisher_put(z_loan(pub), z_move(payload), NULL);
     }
 
     printf("Closing Zenoh Session...");
-    z_undeclare_publisher(z_move(pub));
+    z_drop(z_move(pub));
 
-    // Stop the receive and the session lease loop for zenoh-pico
-    zp_stop_read_task(z_loan(s));
-    zp_stop_lease_task(z_loan(s));
-
-    z_close(z_move(s));
+    z_drop(z_move(s));
     printf("OK!\n");
 
     return 0;
 }
+#else
+int main(void) {
+    printf("ERROR: Zenoh pico was compiled without Z_FEATURE_PUBLICATION but this example requires it.\n");
+    return -2;
+}
+#endif

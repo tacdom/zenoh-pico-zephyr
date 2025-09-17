@@ -18,6 +18,6 @@ manifest:
           - hal_nordic
           - mbedtls
     - name: zenoh-pico
-      url: https://github.com/eclipse-zenoh/zenoh-pico.git
-      revision: main
-      path: modules/lib/zenoh-pico # adjust the path as needed
+      url: https://github.com/tacdom/zenoh-pico.git
+      revision: patch-1
+      path: modules/zenoh-pico 

@@ -16,3 +16,5 @@ For example, to build `z_pub` for the `nucleo_f746zg` target, inside `zenoh-pico
 $ west update
 $ west build -b nucleo_f746zg .
 ```
+
+Currently testing for target `nucleo_f429zi`
